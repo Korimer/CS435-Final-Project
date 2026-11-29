@@ -16,5 +16,5 @@ class EvaluatePerformanceStep(SparkStep):
 definition = StepDefinition(
     name="Step 4",
     desc="Evaluate Performance of Random Forest",
-    coreClass=EvaluatePerformanceStep()
+    coreClass=EvaluatePerformanceStep
 )

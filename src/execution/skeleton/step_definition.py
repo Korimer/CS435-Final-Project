@@ -1,13 +1,13 @@
 from time import time
-from typing import Any, Final, final
+from typing import Any, Final
 
 from .spark_step import SparkStep
 
 class StepDefinition:
-    def __init__(self,name: str, desc: str, coreClass: SparkStep) -> None:
+    def __init__(self,name: str, desc: str, coreClass: type[SparkStep]) -> None:
         self.name: Final[str] = name
         self.desc: Final[str] = desc
-        self._clazz: Final[SparkStep] = coreClass
+        self._clazz: Final[type[SparkStep]] = coreClass
         self.timeToRun = -1
         self.logs: list[str] = []
 

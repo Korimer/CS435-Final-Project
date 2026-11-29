@@ -16,5 +16,5 @@ class SplitMapStep(SparkStep):
 definition = StepDefinition(
     name="Step 1",
     desc="Import data",
-    coreClass=SplitMapStep()
+    coreClass=SplitMapStep
 )

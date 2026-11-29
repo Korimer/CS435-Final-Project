@@ -16,5 +16,5 @@ class ImportDataStep(SparkStep):
 definition = StepDefinition(
     name="Step 1",
     desc="Import data",
-    coreClass=ImportDataStep()
+    coreClass=ImportDataStep
 )

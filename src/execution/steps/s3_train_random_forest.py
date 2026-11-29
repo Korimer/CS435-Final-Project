@@ -16,5 +16,5 @@ class TrainForestStep(SparkStep):
 definition = StepDefinition(
     name="Step 2",
     desc="Train random forest",
-    coreClass=TrainForestStep()
+    coreClass=TrainForestStep
 )
