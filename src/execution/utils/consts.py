@@ -1,0 +1,4 @@
+PARTITIONCOUNT = 16
+DATA_SOURCE = "/hw2/in"
+CHECKPOINT_SOURCE = "/hw2/checkpoint"
+SEED=42

@@ -1,4 +1,3 @@
-import time
 from typing import override, Callable
 
 from ..skeleton.spark_step import SparkStep

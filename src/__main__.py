@@ -1,20 +1,20 @@
 from datetime import timedelta
 
-from .skeleton.step_definition import StepDefinition
+from execution.skeleton.step_definition import StepDefinition
 
-from .steps import s0_spark_init
-from .steps import s1_importing_data
-from .steps import s2_split_map_to_grid
-from .steps import s3_train_random_forest
-from .steps import s4_evaluate_performance
+import execution.steps.s0_spark_init           as s0
+import execution.steps.s1_importing_data       as s1
+import execution.steps.s2_split_map_to_grid    as s2
+import execution.steps.s3_train_random_forest  as s3
+import execution.steps.s4_evaluate_performance as s4
 
 if __name__ == "__main__":
     steps: list[StepDefinition] = [
-            s0_spark_init          .definition,
-            s1_importing_data      .definition,
-            s2_split_map_to_grid   .definition,
-            s3_train_random_forest .definition,
-            s4_evaluate_performance.definition,
+            s0.definition,
+            s1.definition,
+            s2.definition,
+            s3.definition,
+            s4.definition,
         ]
 
     runargs = {}

@@ -11,22 +11,29 @@
       pkgs = import nixpkgs {
         inherit system;
       };
+      lib = pkgs.lib;
 
       # changeme
-      currentAssignmentNum = "hw2";
-      currentAssignment = "${currentAssignmentNum}/submission.py";
+      currentAssignmentNum = "finalProj";
+      homedir = "/s/bach/m/under/C837275181/435BASE/MYPROJECTS";
+      sourceDir = "src";
+      runCommand = "${homedir}/${currentAssignmentNum}/__main__.py";
 
-      quickSubmitProgram = pkgs.writeShellScriptBin "quickSparkSubmit" ''
+      quickSubmitProgram = pkgs.writeShellScriptBin "internalSparkSubmit" ''
         #!/usr/bin/env bash
-        projects="/s/bach/m/under/C837275181/435BASE/MYPROJECTS"
+        projects="${homedir}"
         acc="C837275181"
         server="lima.cs.colostate.edu"
         port="30236"
-        scp -r "${currentAssignmentNum}" "''\${acc}@''\${server}:''\${projects}"
-        ssh "''\${acc}@''\${server}" hadoop fs -rm -r -f /${currentAssignmentNum}/out
-        ssh "''\${acc}@''\${server}" hadoop fs -mkdir /${currentAssignmentNum}/out
-        ssh "''\${acc}@''\${server}" hadoop fs -mkdir -p /${currentAssignmentNum}/checkpoint
-        ssh "''\${acc}@''\${server}" spark-submit --master "spark://''\${server}:''\${port}" "''\${projects}/${currentAssignment}"
+        ssh "''${acc}@''${server}" mkdir -p "${homedir}/${currentAssignmentNum}"
+        scp -r "${sourceDir}"/* "''${acc}@''${server}:${homedir}/${currentAssignmentNum}" > /dev/null
+        ssh "''${acc}@''${server}" hadoop fs -rm -r -f /${currentAssignmentNum}/out
+        ssh "''${acc}@''${server}" hadoop fs -mkdir /${currentAssignmentNum}/out
+        ssh "''${acc}@''${server}" hadoop fs -mkdir -p /${currentAssignmentNum}/checkpoint
+        ssh "''${acc}@''${server}" spark-submit --master "spark://''${server}:''${port}" "${runCommand}"
+      '';
+      quickSubmitExecutable = pkgs.writeShellScriptBin "quickSparkSubmit" ''
+        firejail --noprofile --netns=csu-vpn ${lib.getExe quickSubmitProgram}
       '';
     in
     {
@@ -37,7 +44,7 @@
           python314Packages.numpy
           python314Packages.pandas
           python314Packages.pyspark
-          quickSubmitProgram
+          quickSubmitExecutable
         ];
 
         shellHook = ''
