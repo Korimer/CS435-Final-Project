@@ -31,7 +31,8 @@ if __name__ == "__main__":
         logcount = f"Step outputted {len(step.logs)} log"
         if len(step.logs) != 1: logcount += "s"
         logcount += ":" if len(step.logs) > 0 else "."
-        remember(f"Completed {step.name}: {step.desc} in time: {timedelta(seconds=step.timeToRun)}.")
+        completionmarker = f"Completed {step.name}: {step.desc} in time: {timedelta(seconds=step.timeToRun)}."
+        remember(completionmarker)
         remember(logcount)
         for log in step.logs:
             remember(f"  {log}")
