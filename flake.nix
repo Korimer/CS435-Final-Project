@@ -33,7 +33,11 @@
         ssh "''${acc}@''${server}" spark-submit --master "spark://''${server}:''${port}" "${runCommand}"
       '';
       quickSubmitExecutable = pkgs.writeShellScriptBin "quickSparkSubmit" ''
-        firejail --noprofile --netns=csu-vpn ${lib.getExe quickSubmitProgram}
+        if command -v firejail >/dev/null 2>&1; then
+          firejail --noprofile --netns=csu-vpn ${lib.getExe quickSubmitProgram}
+        else
+          ${lib.getExe quickSubmitProgram}
+        fi
       '';
     in
     {

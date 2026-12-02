@@ -8,6 +8,11 @@ import execution.steps.s2_split_map_to_grid    as s2
 import execution.steps.s3_train_random_forest  as s3
 import execution.steps.s4_evaluate_performance as s4
 
+alllogs = []
+def remember(string: str):
+    print(string)
+    alllogs.append(string)
+
 if __name__ == "__main__":
     steps: list[StepDefinition] = [
             s0.definition,
@@ -17,14 +22,24 @@ if __name__ == "__main__":
             s4.definition,
         ]
 
+
     runargs = {}
     for step in steps:
         outcome = step.run(runargs)
         runargs["prevStep"] = outcome
-        print(f"Completed {step.name}: {step.desc} in time: {timedelta(seconds=step.timeToRun)}.")
-        print(f"Step outputted {len(step.logs)} log",end="")
-        if len(step.logs) != 1: print("s",end="")
-        if len(step.logs) > 0: print(":",end="")
-        print()
+
+        logcount = f"Step outputted {len(step.logs)} log"
+        if len(step.logs) != 1: logcount += "s"
+        logcount += ":" if len(step.logs) > 0 else "."
+        remember(f"Completed {step.name}: {step.desc} in time: {timedelta(seconds=step.timeToRun)}.")
+        remember(logcount)
         for log in step.logs:
-            print(f"  {log}")
+            remember(f"  {log}")
+
+    print("""
+     ###########
+    ## Summary ##
+     ###########
+    """)
+    for log in alllogs:
+        print(log)
