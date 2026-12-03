@@ -18,7 +18,6 @@ from .s1_importing_data import ImportDataStep
 #   counts:  one row per (CELL_ID, PERIOD): CRASHES, HIGH_SEVERITY_CRASHES (0 if none),
 #            OSM_POINTS, OSM_SIGNALS, cell center lat/lon
 
-
 class SplitMapStep(SparkStep):
     def __init__(self, grid: GridSpec, period: str,
                  crashes: DataFrame, osm: DataFrame, counts: DataFrame) -> None:
@@ -30,21 +29,20 @@ class SplitMapStep(SparkStep):
 
     @staticmethod
     def period_start(date: Column, period: str) -> Column:
-        """Map a timestamp/date to the first day of its week / half-month / month."""
         d = F.to_date(date)
         if period == "month":
             return F.trunc(d, "month")
-        if period == "half_month":  # days 1-15 -> the 1st, days 16+ -> the 16th
+        if period == "half_month":
             first = F.trunc(d, "month")
             return F.when(F.dayofmonth(d) <= 15, first).otherwise(F.date_add(first, 15))
-        if period == "week":        # Monday-start weeks
+        if period == "week":
             return F.date_trunc("week", d).cast("date")
         raise ValueError(f"Unknown period '{period}' (use week, half_month, or month)")
 
     @staticmethod
     def _assign_cells(df: DataFrame, grid: GridSpec, lat: str, lon: str) -> DataFrame:
         return (
-            df.where(grid.in_bounds(lat, lon))  # drops NULL and out-of-state coordinates
+            df.where(grid.in_bounds(lat, lon))
               .withColumn("CELL_ROW", grid.row(lat))
               .withColumn("CELL_COL", grid.col(lon))
               .withColumn("CELL_ID", grid.cell_id("CELL_ROW", "CELL_COL"))
@@ -59,7 +57,6 @@ class SplitMapStep(SparkStep):
         log(f"Grid: {grid.cell_km:g} km cells, {grid.n_rows} rows x {grid.n_cols} cols "
             f"({grid.n_rows * grid.n_cols} cells total), period={period}")
 
-        # ---- 1. Assign every crash / OSM point to a cell ----
         high = reduce(lambda a, b: a + b,
                       [F.coalesce(F.col(c), F.lit(0)) for c in consts.HIGH_SEVERITY_COLS])
         crashes = (
@@ -74,8 +71,9 @@ class SplitMapStep(SparkStep):
         n_dated = crashes.where(F.col("PERIOD").isNotNull()).count()
         log(f"Crashes: {n_all} total, {n_all - n_cell} dropped (missing/out-of-state coords), "
             f"{n_cell - n_dated} more dropped (no DATE), {n_dated} kept")
+        if n_dated == 0:
+            raise ValueError("No crashes have both coordinates and a DATE; check DATE parsing in Step 1")
 
-        # ---- 2. Count crashes per (cell, period) ----
         sparse = (
             crashes.where(F.col("PERIOD").isNotNull())
             .groupBy("CELL_ID", "PERIOD")
@@ -83,8 +81,7 @@ class SplitMapStep(SparkStep):
                  F.sum("IS_HIGH_SEVERITY").alias("HIGH_SEVERITY_CRASHES"))
         )
 
-        # ---- 3. Densify: one row for every (cell, period), zeros included ----
-        # Only "active" cells (any crash or any OSM point) are kept; empty wilderness is skipped.
+        # Only cells with a crash or OSM point are kept
         cell_cols = ["CELL_ID", "CELL_ROW", "CELL_COL"]
         cells = crashes.select(*cell_cols).union(osm.select(*cell_cols)).distinct()
 
@@ -112,7 +109,6 @@ class SplitMapStep(SparkStep):
         )
         counts = storage.get_or_save_df(dense, f"cell_counts_{grid.label}_{period}").cache()
 
-        # ---- 4. Sanity checks ----
         n_rows = counts.count()
         n_keys = counts.select("CELL_ID", "PERIOD").distinct().count()
         totals = counts.agg(F.sum("CRASHES").alias("c"), F.sum("HIGH_SEVERITY_CRASHES").alias("h")).first()
@@ -123,7 +119,6 @@ class SplitMapStep(SparkStep):
         log(f"Period range: {span.lo} to {span.hi} (first/last period may be partial)")
 
         return SplitMapStep(grid, period, crashes, osm, counts)
-
 
 definition = StepDefinition(
     name="Step 2",

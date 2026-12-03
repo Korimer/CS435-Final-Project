@@ -13,13 +13,7 @@ KM_PER_DEG_LAT = 111.32
 
 @dataclass(frozen=True)
 class GridSpec:
-    """A regular lat/lon grid over Colorado with roughly square `cell_km` x `cell_km` cells.
-
-    Cell (row, col) covers latitudes  [lat_min + row*lat_step, lat_min + (row+1)*lat_step)
-    and longitudes                    [lon_min + col*lon_step, lon_min + (col+1)*lon_step).
-    Longitude degrees shrink with latitude, so lon_step is sized at the box's mid-latitude;
-    cells end up within a few percent of square anywhere in Colorado.
-    """
+    """Regular lat/lon grid of roughly square cells; lon_step is sized at the box's mid-latitude."""
     cell_km: float = consts.GRID_CELL_KM
     lat_min: float = consts.CO_LAT_MIN
     lat_max: float = consts.CO_LAT_MAX
@@ -47,9 +41,7 @@ class GridSpec:
     def label(self) -> str:
         return f"{self.cell_km:g}km"
 
-    # ---- Spark column expressions (take column names) ----
     def in_bounds(self, lat: str, lon: str) -> Column:
-        """False/NULL for missing or out-of-state coordinates."""
         la, lo = F.col(lat), F.col(lon)
         return (la >= self.lat_min) & (la < self.lat_max) & (lo >= self.lon_min) & (lo < self.lon_max)
 

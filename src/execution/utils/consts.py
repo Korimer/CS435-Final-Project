@@ -13,12 +13,20 @@ ALL_CRASH_CSVS = [
         ]
 
 # ---- Step 2: grid ----
-GRID_CELL_KM = 5.0            # side length of each grid cell, in km (tune this in week 15)
-TIME_PERIOD = "month"         # "week" | "half_month" | "month"
+GRID_CELL_KM = 5.0
+TIME_PERIOD = "month"
 
-# Colorado bounding box (slightly padded). Crashes outside it are treated as bad coordinates.
 CO_LAT_MIN, CO_LAT_MAX = 36.99, 41.01
 CO_LON_MIN, CO_LON_MAX = -109.06, -102.03
 
-# Injury columns that make a crash "high severity". Verify against CDOT's data dictionary.
+# Verify against CDOT's data dictionary
 HIGH_SEVERITY_COLS = ["INJURY_03", "INJURY_04"]
+
+# ---- Step 3: random forest ----
+TARGET_COL = "CRASHES"
+FEATURE_COLS = ["CENTER_LAT", "CENTER_LON", "OSM_POINTS", "OSM_SIGNALS", "MONTH", "DAY_OF_YEAR"]
+VALIDATION_FRACTION = 0.2
+DROP_LAST_PERIOD = True
+RF_NUM_TREES = 100
+RF_MAX_DEPTH = 12
+RF_MAX_BINS = 64

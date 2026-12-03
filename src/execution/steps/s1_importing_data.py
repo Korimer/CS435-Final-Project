@@ -19,14 +19,7 @@ from .s0_spark_init import SparkInitStep
 
 # Every csv has slightly differing column headers/formats, annoyingly enough.
 # Need to compile a list of what is what so we can standardize each.
-DATE_FORMATS = [
-    "d MMM yyyy HH:mm:ss Z",
-    "M/d/yyyy h:mm:ss a",
-    "M/d/yyyy H:mm",
-    "M/d/yyyy",
-    "yyyy-MM-dd HH:mm:ss",
-    "yyyy-MM-dd",
-]
+DATE_FORMAT = "d MMM yyyy HH:mm:ss Z"
 
 RENAMES = {
 "SYSTEM_CODE": "SYSTEM", "RD_NUMBER": "RTE", "RD_SECTION": "SEC",
@@ -109,11 +102,11 @@ class ImportDataStep(SparkStep):
 
     @staticmethod
     def _format(df: DataFrame) -> DataFrame:
-        cleaned = F.regexp_replace(F.trim(F.col("DATE")), r"\s*\(.*\)$", "")
-        df = df.withColumn(
-            "DATE",
-            F.coalesce(*[F.try_to_timestamp(cleaned, F.lit(f)) for f in DATE_FORMATS]),
+        cleaned = F.regexp_replace(
+            F.regexp_replace(F.trim(F.col("DATE")), r"\s*\(.*\)$", ""),
+            r"^[A-Za-z]{3},\s*", "",
         )
+        df = df.withColumn("DATE", F.try_to_timestamp(cleaned, F.lit(DATE_FORMAT)))
         for c in ImportDataStep.INT_COLS:
             df = df.withColumn(c, F.col(c).try_cast("double").try_cast("int"))
         for c in ImportDataStep.DOUBLE_COLS:
