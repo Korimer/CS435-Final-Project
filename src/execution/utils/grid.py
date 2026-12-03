@@ -11,14 +11,19 @@ from . import consts
 KM_PER_DEG_LAT = 111.32
 
 
+CO_LAT_MIN, CO_LAT_MAX = 36.99, 41.01
+CO_LON_MIN, CO_LON_MAX = -109.06, -102.03
+
+GRID_CELL_KM = 5.0
+
 @dataclass(frozen=True)
 class GridSpec:
     """Regular lat/lon grid of roughly square cells; lon_step is sized at the box's mid-latitude."""
-    cell_km: float = consts.GRID_CELL_KM
-    lat_min: float = consts.CO_LAT_MIN
-    lat_max: float = consts.CO_LAT_MAX
-    lon_min: float = consts.CO_LON_MIN
-    lon_max: float = consts.CO_LON_MAX
+    cell_km: float = GRID_CELL_KM
+    lat_min: float = CO_LAT_MIN
+    lat_max: float = CO_LAT_MAX
+    lon_min: float = CO_LON_MIN
+    lon_max: float = CO_LON_MAX
 
     @property
     def lat_step(self) -> float:

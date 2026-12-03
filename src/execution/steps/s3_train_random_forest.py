@@ -23,6 +23,13 @@ from .s2_split_map_to_grid import SplitMapStep
 
 EPOCH = "1970-01-01"
 
+TARGET_COL = "CRASHES"
+FEATURE_COLS = ["CENTER_LAT", "CENTER_LON", "OSM_POINTS", "OSM_SIGNALS", "MONTH", "DAY_OF_YEAR"]
+VALIDATION_FRACTION = 0.2
+DROP_LAST_PERIOD = True
+RF_NUM_TREES = 100
+RF_MAX_DEPTH = 12
+RF_MAX_BINS = 64
 
 class TrainForestStep(SparkStep):
     def __init__(self, model: PipelineModel, train: DataFrame, validation: DataFrame,
@@ -57,30 +64,30 @@ class TrainForestStep(SparkStep):
     @staticmethod
     @override
     def run(log: Callable[[str], None], prevStep: SplitMapStep):
-        target = consts.TARGET_COL
+        target = TARGET_COL
         prediction = f"PREDICTED_{target}"
 
         counts = prevStep.counts
-        if consts.DROP_LAST_PERIOD:
+        if DROP_LAST_PERIOD:
             last = counts.agg(F.max("PERIOD")).first()[0]
             counts = counts.where(F.col("PERIOD") < F.lit(last))
             log(f"Dropped the newest period ({last}), which is likely partial")
 
         data = TrainForestStep.add_time_features(counts)
-        train, validation, cutoff = TrainForestStep.split_by_time(data, consts.VALIDATION_FRACTION)
+        train, validation, cutoff = TrainForestStep.split_by_time(data, VALIDATION_FRACTION)
         train, validation = train.cache(), validation.cache()
         log(f"Time split at {cutoff}: {train.count()} train rows, {validation.count()} validation rows")
 
-        assembler = VectorAssembler(inputCols=consts.FEATURE_COLS, outputCol="features")
+        assembler = VectorAssembler(inputCols=FEATURE_COLS, outputCol="features")
         forest = RandomForestRegressor(
             featuresCol="features", labelCol=target, predictionCol=prediction,
-            numTrees=consts.RF_NUM_TREES, maxDepth=consts.RF_MAX_DEPTH,
-            maxBins=consts.RF_MAX_BINS, seed=consts.SEED,
+            numTrees=RF_NUM_TREES, maxDepth=RF_MAX_DEPTH,
+            maxBins=RF_MAX_BINS, seed=consts.SEED,
         )
         model = Pipeline(stages=[assembler, forest]).fit(train)
 
         importances = model.stages[-1].featureImportances.toArray()
-        ranked = sorted(zip(consts.FEATURE_COLS, importances), key=lambda p: -p[1])
+        ranked = sorted(zip(FEATURE_COLS, importances), key=lambda p: -p[1])
         log("Feature importances: " + ", ".join(f"{n}={v:.3f}" for n, v in ranked))
 
         predictions = model.transform(validation).cache()

@@ -18,6 +18,11 @@ from .s1_importing_data import ImportDataStep
 #   counts:  one row per (CELL_ID, PERIOD): CRASHES, HIGH_SEVERITY_CRASHES (0 if none),
 #            OSM_POINTS, OSM_SIGNALS, cell center lat/lon
 
+TIME_PERIOD = "month"
+
+# Verify against CDOT's data dictionary
+HIGH_SEVERITY_COLS = ["INJURY_03", "INJURY_04"]
+
 class SplitMapStep(SparkStep):
     def __init__(self, grid: GridSpec, period: str,
                  crashes: DataFrame, osm: DataFrame, counts: DataFrame) -> None:
@@ -53,12 +58,12 @@ class SplitMapStep(SparkStep):
     def run(log: Callable[[str], None], prevStep: ImportDataStep, spark: SparkSession | None = None):
         spark = spark or SparkSession.builder.getOrCreate()
         grid = GridSpec()
-        period = consts.TIME_PERIOD
+        period = TIME_PERIOD
         log(f"Grid: {grid.cell_km:g} km cells, {grid.n_rows} rows x {grid.n_cols} cols "
             f"({grid.n_rows * grid.n_cols} cells total), period={period}")
 
         high = reduce(lambda a, b: a + b,
-                      [F.coalesce(F.col(c), F.lit(0)) for c in consts.HIGH_SEVERITY_COLS])
+                      [F.coalesce(F.col(c), F.lit(0)) for c in HIGH_SEVERITY_COLS])
         crashes = (
             SplitMapStep._assign_cells(prevStep.crashes, grid, "LATITUDE", "LONGITUDE")
             .withColumn("IS_HIGH_SEVERITY", (high > 0).cast("int"))
